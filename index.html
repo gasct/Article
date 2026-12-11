@@ -762,7 +762,7 @@ document.querySelectorAll(".category-btn").forEach(button => {
    Change SUBMIT_FROM / SUBMIT_TO to limit submissions to certain days.
    Now: open all month. For 1st-5th only, set SUBMIT_TO = 5. */
 const SUBMIT_FROM = 1;
-const SUBMIT_TO = 31;
+const SUBMIT_TO = 5;
 
 function isWindowOpen(){
     const day = new Date().getDate();
@@ -818,7 +818,7 @@ form.addEventListener("submit", async event => {
         const file = imageInput.files[0];
         if(file){ image = await compressImage(file); }
 
-        await addDoc(articleCollection, {
+        const payload = {
             author,
             department,
             semester,
@@ -826,10 +826,12 @@ form.addEventListener("submit", async event => {
             title,
             summary,
             content,
-            image,
             status: "pending",
             submittedAt: serverTimestamp()
-        });
+        };
+        if(image){ payload.image = image; }
+
+        await addDoc(articleCollection, payload);
 
         form.reset();
         imgPreview.style.display = "none";
@@ -842,8 +844,9 @@ form.addEventListener("submit", async event => {
         console.error("Submission error:", error);
 
         formMessage.style.color = "#a32632";
-        formMessage.textContent =
-            "Submission failed (" + (error.code || error.message || "error") + "). Please check your internet connection and try again.";
+        formMessage.textContent = error.code === "permission-denied"
+            ? "Submission blocked by database rules (permission-denied). Please contact the admin."
+            : "Submission failed (" + (error.code || error.message || "error") + "). Please check your internet connection and try again.";
     }finally{
         checkSubmissionWindow();
         submitButton.textContent = "SUBMIT FOR REVIEW";
