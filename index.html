@@ -162,6 +162,13 @@ html,body{overflow-x:hidden}
 @media(max-width:560px){
   .article-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+/* FULLSCREEN IMAGE VIEWER */
+.has-img img,.reader-img{cursor:zoom-in}
+.lightbox{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center;padding:16px;}
+.lightbox.show{display:flex}
+.lightbox img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-out}
+.lightbox-close{position:absolute;top:14px;right:14px;width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:24px;line-height:1;}
 </style>
 </head>
 
@@ -380,6 +387,11 @@ html,body{overflow-x:hidden}
     </div>
 </div>
 
+<div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Close">×</button>
+    <img id="lightboxImg" alt="">
+</div>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 
@@ -449,6 +461,29 @@ function compressImage(file){
     });
 }
 
+const lightbox = document.getElementById("lightbox");
+const lightboxImg = document.getElementById("lightboxImg");
+
+function openLightbox(src){
+    if(!src) return;
+    lightboxImg.src = src;
+    lightbox.classList.add("show");
+}
+
+function closeLightbox(){
+    lightbox.classList.remove("show");
+    lightboxImg.removeAttribute("src");
+}
+
+lightbox.addEventListener("click", closeLightbox);
+
+document.addEventListener("keydown", event => {
+    if(event.key === "Escape" && lightbox.classList.contains("show")){
+        event.stopImmediatePropagation();
+        closeLightbox();
+    }
+}, true);
+
 function setImage(box, src){
     if(!src) return;
     box.classList.add("has-img");
@@ -456,8 +491,13 @@ function setImage(box, src){
     const i = document.createElement("img");
     i.src = src;
     i.alt = "";
+    i.addEventListener("click", () => openLightbox(src));
     box.appendChild(i);
 }
+
+document.getElementById("readerImage").addEventListener("click", event => {
+    openLightbox(event.currentTarget.src);
+});
 
 const imageInput = document.getElementById("image");
 const imgPreview = document.getElementById("imgPreview");
@@ -762,7 +802,7 @@ document.querySelectorAll(".category-btn").forEach(button => {
    Change SUBMIT_FROM / SUBMIT_TO to limit submissions to certain days.
    Now: open all month. For 1st-5th only, set SUBMIT_TO = 5. */
 const SUBMIT_FROM = 1;
-const SUBMIT_TO = 31;
+const SUBMIT_TO = 5;
 
 function isWindowOpen(){
     const day = new Date().getDate();
